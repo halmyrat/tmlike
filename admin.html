@@ -354,8 +354,7 @@
   <div class="login-box">
     <div class="login-logo">BAHA<span>.</span> Admin</div>
     <p class="login-sub">Панель управления / Dolandyryş paneli</p>
-    <input type="password" class="login-input" id="adminPass" placeholder="Пароль / Açar söz" autocomplete="current-password">
-    <button class="login-btn" onclick="checkPassword()">Войти / Giriş</button>
+    <button class="login-btn" id="adminLoginBtn">Войти через Google</button>
     <div class="login-error" id="loginError"></div>
   </div>
 </div>
@@ -383,6 +382,10 @@
       <div class="nav-item" onclick="showPage('requests')" id="nav-requests">
         <span class="nav-icon">📬</span> Заявки на рекламу
         <span id="requestsBadge" style="margin-left:auto;background:var(--primary);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;display:none">0</span>
+      </div>
+      <div class="nav-item" onclick="showPage('suggestions')" id="nav-suggestions">
+        <span class="nav-icon">💡</span> Предложения
+        <span id="suggestionsBadge" style="margin-left:auto;background:var(--primary);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;display:none">0</span>
       </div>
       <div class="nav-item" onclick="showPage('ads')" id="nav-ads">
         <span class="nav-icon">💰</span> Google Ads
@@ -642,6 +645,28 @@
         </div>
       </div>
 
+      <!-- =================== SUGGESTIONS =================== -->
+      <div class="page" id="page-suggestions">
+        <div class="card">
+          <div class="card-title">💡 Предложения посетителей</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Тип</th><th>Содержание</th><th>Контакт</th><th>Дата</th><th>Статус</th><th>Действия</th></tr></thead>
+              <tbody id="suggestionsTable"><tr><td colspan="6" class="empty-table">Загрузка...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🌐 Добавленные платформы</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Название</th><th>Адрес</th><th>Категория</th><th>Действия</th></tr></thead>
+              <tbody id="platformsTable"><tr><td colspan="4" class="empty-table">Загрузка...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <div class="page" id="page-ads">
         <div class="card" style="background:var(--warn-bg);border-color:#E8D08A;margin-bottom:24px">
           <div style="font-size:14px;color:#7A5C1A;line-height:1.8">
@@ -736,6 +761,7 @@
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script>
 // ── Firebase Init ──
 const firebaseConfig = {
@@ -901,6 +927,7 @@ window.submitProduct = async function(e) {
     brand:       document.getElementById('pBrand').value.trim(),
     category:    document.getElementById('pCategory').value,
     emoji:       document.getElementById('pEmoji').value,
+    ratingSum:   0,
     avgRating:   0,
     reviewCount: 0,
     createdAt:   firebase.firestore.FieldValue.serverTimestamp()
@@ -991,15 +1018,20 @@ function showToast(msg) {
   setTimeout(() => t.classList.remove('show'), 3000);
 }
 
-// Auto-load once admin is visible
-document.addEventListener('DOMContentLoaded', () => { loadAll(); loadAdRequests(); });
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
 
 // ── AD REQUESTS ──
 async function loadAdRequests() {
   if (!db) return;
   try {
     const snap = await db.collection('adRequests').orderBy('createdAt','desc').get();
-    const requests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Visitors write these fields, so escape them before they reach innerHTML
+    const requests = snap.docs.map(d => ({
+      ...Object.fromEntries(Object.entries(d.data()).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v])),
+      id: d.id
+    }));
     const newCount = requests.filter(r => r.status === 'new').length;
 
     // Update badge
@@ -1054,35 +1086,141 @@ window.markPaid = async function(id) {
 </script>
 
 <script>
-// ===== PASSWORD CHECK (runs before Firebase) =====
-const ADMIN_PASSWORD = 'baha2024'; // ← Change this!
+// ===== ADMIN SIGN-IN =====
+// Access is decided by firestore.rules: only uids listed in the "admins"
+// collection can read or change anything here. This screen just reflects that.
+const loginError = document.getElementById('loginError');
 
-function checkPassword() {
-  const val = document.getElementById('adminPass').value;
-  if (val === ADMIN_PASSWORD) {
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('adminApp').classList.remove('hidden');
-    sessionStorage.setItem('baha_admin', '1');
-  } else {
-    document.getElementById('loginError').textContent = 'Неверный пароль / Nädogry açar söz';
-    document.getElementById('adminPass').value = '';
+document.getElementById('adminLoginBtn').addEventListener('click', async () => {
+  loginError.textContent = '';
+  try {
+    await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  } catch (e) {
+    if (e.code !== 'auth/popup-closed-by-user') loginError.textContent = 'Ошибка входа: ' + e.message;
+  }
+});
+
+function setAdminVisible(visible) {
+  document.getElementById('loginScreen').classList.toggle('hidden', visible);
+  document.getElementById('adminApp').classList.toggle('hidden', !visible);
+}
+
+firebase.auth().onAuthStateChanged(async user => {
+  if (!user || user.isAnonymous) { setAdminVisible(false); return; }
+  try {
+    const admin = await db.collection('admins').doc(user.uid).get();
+    if (!admin.exists) {
+      setAdminVisible(false);
+      loginError.textContent = 'Нет доступа. Создайте в Firestore документ admins/' + user.uid;
+      return;
+    }
+    setAdminVisible(true);
+    loadAll(); loadAdRequests(); loadSuggestions(); loadAddedPlatforms();
+  } catch (e) {
+    setAdminVisible(false);
+    loginError.textContent = 'Не удалось проверить доступ: ' + e.message;
+  }
+});
+
+// ===== SUGGESTIONS =====
+const SUGGESTION_TYPES = { platform: 'Платформа', idea: 'Идея', problem: 'Проблема' };
+let suggestions = [];
+
+async function loadSuggestions() {
+  const tb = document.getElementById('suggestionsTable');
+  try {
+    const snap = await db.collection('suggestions').orderBy('createdAt', 'desc').limit(200).get();
+    suggestions = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+  } catch (e) {
+    tb.innerHTML = `<tr><td colspan="6" class="empty-table">Ошибка загрузки: ${esc(e.message)}</td></tr>`;
+    return;
+  }
+  const fresh = suggestions.filter(x => x.status === 'new').length;
+  const badge = document.getElementById('suggestionsBadge');
+  badge.textContent = fresh;
+  badge.style.display = fresh ? 'inline-block' : 'none';
+
+  tb.innerHTML = suggestions.map(x => `
+    <tr>
+      <td>${SUGGESTION_TYPES[x.type] || esc(x.type)}</td>
+      <td style="max-width:360px;overflow-wrap:anywhere">
+        ${x.name ? `<strong>${esc(x.name)}</strong><br>` : ''}
+        ${/^https?:\/\//.test(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary)">${esc(x.url)}</a><br>` : ''}
+        ${esc(x.message)}
+      </td>
+      <td style="overflow-wrap:anywhere">${esc(x.contact) || '—'}</td>
+      <td>${x.createdAt?.toDate?.().toLocaleDateString('ru-RU') || '—'}</td>
+      <td>${x.status === 'new' ? '<span class="badge badge-danger">Новое</span>' : '<span class="badge badge-success">Готово</span>'}</td>
+      <td style="white-space:nowrap">
+        ${x.status === 'new' && x.type === 'platform' ? `<button class="btn-primary" style="padding:6px 12px;font-size:12px" onclick="approvePlatform('${x.id}')">Добавить на сайт</button>` : ''}
+        ${x.status === 'new' ? `<button class="btn-secondary" style="padding:6px 12px;font-size:12px" onclick="closeSuggestion('${x.id}')">Готово</button>` : ''}
+        <button class="btn-danger" onclick="deleteSuggestion('${x.id}')">Удалить</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty-table">Предложений пока нет</td></tr>';
+}
+
+async function adminAction(work, doneMsg) {
+  try { await work(); showToast(doneMsg); }
+  catch (e) { showToast('Ошибка: ' + e.message); }
+}
+
+async function approvePlatform(id) {
+  const x = suggestions.find(item => item.id === id);
+  await adminAction(async () => {
+    const { PLATFORMS } = await import('./platform-data.js');
+    const platformId = new URL(x.url).hostname.replace(/^www\./, '').replace(/\./g, '-');
+    const ref = db.collection('platforms').doc(platformId);
+    if (PLATFORMS.some(p => p.id === platformId) || (await ref.get()).exists) {
+      throw new Error('эта платформа уже есть на сайте');
+    }
+    const batch = db.batch();
+    batch.set(ref, { name: x.name, url: x.url, category: x.category });
+    batch.update(db.collection('suggestions').doc(id), { status: 'done' });
+    await batch.commit();
+    await Promise.all([loadSuggestions(), loadAddedPlatforms()]);
+  }, 'Платформа добавлена на сайт');
+}
+
+function closeSuggestion(id) {
+  return adminAction(async () => {
+    await db.collection('suggestions').doc(id).update({ status: 'done' });
+    await loadSuggestions();
+  }, 'Статус обновлён');
+}
+
+function deleteSuggestion(id) {
+  if (!confirm('Удалить предложение?')) return;
+  return adminAction(async () => {
+    await db.collection('suggestions').doc(id).delete();
+    await loadSuggestions();
+  }, 'Предложение удалено');
+}
+
+async function loadAddedPlatforms() {
+  const tb = document.getElementById('platformsTable');
+  try {
+    const snap = await db.collection('platforms').get();
+    tb.innerHTML = snap.docs.map(d => {
+      const p = d.data();
+      return `<tr><td>${esc(p.name)}</td><td>${esc(p.url)}</td><td>${esc(p.category)}</td>
+        <td><button class="btn-danger" data-id="${esc(d.id)}" onclick="removePlatform(this.dataset.id)">Убрать с сайта</button></td></tr>`;
+    }).join('') || '<tr><td colspan="4" class="empty-table">Пока нет</td></tr>';
+  } catch (e) {
+    tb.innerHTML = `<tr><td colspan="4" class="empty-table">Ошибка загрузки: ${esc(e.message)}</td></tr>`;
   }
 }
 
-// Enter key
-document.getElementById('adminPass').addEventListener('keypress', e => {
-  if (e.key === 'Enter') checkPassword();
-});
-
-// Auto-login if already authenticated in this session
-if (sessionStorage.getItem('baha_admin') === '1') {
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('adminApp').classList.remove('hidden');
+function removePlatform(id) {
+  if (!confirm('Убрать платформу с сайта? Её оценки сохранятся.')) return;
+  return adminAction(async () => {
+    await db.collection('platforms').doc(id).delete();
+    await loadAddedPlatforms();
+  }, 'Платформа убрана');
 }
 
 // ===== PAGE NAVIGATION =====
-const pages = ['dashboard','products','categories','manage','requests','ads'];
-const titles = { dashboard:'Дашборд', products:'Добавить товар', categories:'Категории', manage:'Управление товарами', requests:'Заявки на рекламу', ads:'Google AdSense' };
+const pages = ['dashboard','products','categories','manage','requests','suggestions','ads'];
+const titles = { dashboard:'Дашборд', products:'Добавить товар', categories:'Категории', manage:'Управление товарами', requests:'Заявки на рекламу', suggestions:'Предложения', ads:'Google AdSense' };
 
 function showPage(name) {
   pages.forEach(p => {
@@ -1093,8 +1231,7 @@ function showPage(name) {
 }
 
 function logout() {
-  sessionStorage.removeItem('baha_admin');
-  location.reload();
+  firebase.auth().signOut();
 }
 
 // ===== EMOJI PICKER =====

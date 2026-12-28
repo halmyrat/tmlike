@@ -90,9 +90,8 @@
       <nav class="nav">
         <a href="advertise.html" style="font-size:14px;font-weight:500;color:var(--gold);border:1px solid var(--gold);padding:7px 16px;border-radius:20px;transition:0.2s" onmouseover="this.style.background='var(--gold)';this.style.color='#fff'" onmouseout="this.style.background='';this.style.color='var(--gold)'">Реклама</a>
         <button class="lang-switcher" id="langToggle">TM</button>
-        <div id="userArea" style="display:none"></div>
-        <a href="#" class="btn-login" id="loginBtn"
-           data-ru="Войти" data-tm="Giriş">Войти</a>
+        <a href="#suggest" class="btn-login"
+           data-ru="Предложить" data-tm="Teklip et">Предложить</a>
       </nav>
     </div>
   </header>
@@ -145,6 +144,24 @@
       document.head.appendChild(script);
   })();
 </script>
+  <!-- ===== TOP 10 PLATFORMS (rendered by platforms.js) ===== -->
+  <section class="section" id="top">
+    <div class="container">
+      <h2 class="section-title section-title-tight"
+          data-ru="Топ-10 онлайн-платформ Туркменистана"
+          data-tm="Türkmenistanyň iň gowy 10 onlaýn platformasy">
+        Топ-10 онлайн-платформ Туркменистана
+      </h2>
+      <p class="section-lead"
+         data-ru="Нажмите на звёзды, чтобы оценить. Регистрация не нужна, оценку можно изменить. Место зависит от средней оценки и числа голосов."
+         data-tm="Baha bermek üçin ýyldyzlara basyň. Hasaba durmak gerek däl, bahaňyzy üýtgedip bilersiňiz. Orun ortaça baha we ses sanyna bagly.">
+        Нажмите на звёзды, чтобы оценить. Регистрация не нужна, оценку можно изменить. Место зависит от средней оценки и числа голосов.
+      </p>
+      <ol class="platforms-list" id="platformsList"></ol>
+      <button type="button" class="btn-more" id="platformsMore" hidden></button>
+    </div>
+  </section>
+
   <!-- ===== CATEGORIES ===== -->
   <section class="section">
     <div class="container">
@@ -217,74 +234,62 @@
     </div>
   </div>
 
-  <!-- ===== POPULAR SITES ===== -->
-  <section class="section section-alt">
-    <div class="container">
-      <h2 class="section-title"
-          data-ru="Популярные сайты Туркменистана"
-          data-tm="Türkmenistanyň meşhur saýtlary">
-        Популярные сайты Туркменистана
-      </h2>
-      <p style="text-align:center;font-size:14px;color:var(--text-muted);margin:-12px 0 28px"
-         data-ru="Самые посещаемые местные сайты"
-         data-tm="Iň köp girilen ýerli saýtlar">
-        Самые посещаемые местные сайты
+  <!-- ===== SUGGESTION FORM (handled by platforms.js) ===== -->
+  <section class="section section-alt" id="suggest">
+    <div class="container suggest-wrap">
+      <h2 class="section-title section-title-tight"
+          data-ru="Предложите платформу или идею"
+          data-tm="Platforma ýa-da pikir teklip ediň">Предложите платформу или идею</h2>
+      <p class="section-lead"
+         data-ru="Без регистрации. Новые платформы появятся в списке после проверки."
+         data-tm="Hasaba durmazdan. Täze platformalar barlagdan soň sanawa goşular.">
+        Без регистрации. Новые платформы появятся в списке после проверки.
       </p>
-      <div class="popular-sites-grid">
-        <a href="https://belet.tm" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=belet.tm&sz=64" alt="Belet" loading="lazy"></div>
-          <span class="site-name">Belet</span>
-          <span class="site-cat" data-ru="Кино и музыка" data-tm="Kino we aýdym">Кино и музыка</span>
-        </a>
-        <a href="https://ulgamda.com.tm" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=ulgamda.com.tm&sz=64" alt="Ulgamda" loading="lazy"></div>
-          <span class="site-name">Ulgamda</span>
-          <span class="site-cat" data-ru="Соцсеть" data-tm="Sosial tor">Соцсеть</span>
-        </a>
-        <a href="https://fasonlar.com.tm" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=fasonlar.com.tm&sz=64" alt="Fasonlar" loading="lazy"></div>
-          <span class="site-name">Fasonlar</span>
-          <span class="site-cat" data-ru="Мода / Шопинг" data-tm="Moda / Söwda">Мода / Шопинг</span>
-        </a>
-        <a href="https://aydym.com" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=aydym.com&sz=64" alt="Aydym" loading="lazy"></div>
-          <span class="site-name">Aydym.com</span>
-          <span class="site-cat" data-ru="Туркменская музыка" data-tm="Türkmen aýdymy">Туркменская музыка</span>
-        </a>
-        <a href="https://turkmenportal.com" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=turkmenportal.com&sz=64" alt="Turkmenportal" loading="lazy"></div>
-          <span class="site-name">Turkmenportal</span>
-          <span class="site-cat" data-ru="Новости" data-tm="Habarlar">Новости</span>
-        </a>
-        <a href="https://tmcars.info" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=tmcars.info&sz=64" alt="TmCars" loading="lazy"></div>
-          <span class="site-name">TmCars</span>
-          <span class="site-cat" data-ru="Авто / Объявления" data-tm="Awtomobil / Bildirişler">Авто / Объявления</span>
-        </a>
-        <a href="https://horjuntv.com.tm" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=horjuntv.com.tm&sz=64" alt="HorjunTV" loading="lazy"></div>
-          <span class="site-name">HorjunTV</span>
-          <span class="site-cat" data-ru="ТВ-канал" data-tm="Teleýaýlym">ТВ-канал</span>
-        </a>
-        <a href="https://orient.tm" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=orient.tm&sz=64" alt="Orient" loading="lazy"></div>
-          <span class="site-name">Orient.tm</span>
-          <span class="site-cat" data-ru="Новости" data-tm="Habarlar">Новости</span>
-        </a>
-        <a href="https://www.turkmenistanairlines.tm" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=turkmenistanairlines.tm&sz=64" alt="TM Airlines" loading="lazy"></div>
-          <span class="site-name">TM Airlines</span>
-          <span class="site-cat" data-ru="Авиабилеты" data-tm="Uçar petekleri">Авиабилеты</span>
-        </a>
-        <a href="https://sanly.tm" target="_blank" rel="noopener" class="site-card">
-          <div class="site-icon"><img src="https://www.google.com/s2/favicons?domain=sanly.tm&sz=64" alt="Sanly" loading="lazy"></div>
-          <span class="site-name">Sanly.tm</span>
-          <span class="site-cat" data-ru="Цифровые услуги" data-tm="Sanly hyzmatlar">Цифровые услуги</span>
-        </a>
-      </div>
+      <form id="suggestForm" class="suggest-form" novalidate>
+        <fieldset class="suggest-types">
+          <legend class="form-label" data-ru="Что вы хотите отправить?" data-tm="Näme ibermek isleýärsiňiz?">Что вы хотите отправить?</legend>
+          <label><input type="radio" name="type" value="platform" checked><span data-ru="Новая платформа" data-tm="Täze platforma">Новая платформа</span></label>
+          <label><input type="radio" name="type" value="idea"><span data-ru="Идея" data-tm="Pikir">Идея</span></label>
+          <label><input type="radio" name="type" value="problem"><span data-ru="Проблема" data-tm="Mesele">Проблема</span></label>
+        </fieldset>
+        <div class="form-group" data-platform-only>
+          <label class="form-label" for="sName" data-ru="Название платформы" data-tm="Platformanyň ady">Название платформы</label>
+          <input class="form-input" id="sName" name="name" maxlength="80" autocomplete="off">
+        </div>
+        <div class="form-group" data-platform-only>
+          <label class="form-label" for="sUrl" data-ru="Адрес сайта" data-tm="Saýdyň salgysy">Адрес сайта</label>
+          <input class="form-input" id="sUrl" name="url" maxlength="300" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="belet.tm">
+        </div>
+        <div class="form-group" data-platform-only>
+          <label class="form-label" for="sCategory" data-ru="Категория" data-tm="Kategoriýa">Категория</label>
+          <select class="form-input" id="sCategory" name="category">
+            <option value="news" data-ru="Новости" data-tm="Habarlar">Новости</option>
+            <option value="media" data-ru="Видео и музыка" data-tm="Wideo we aýdym">Видео и музыка</option>
+            <option value="social" data-ru="Соцсети" data-tm="Sosial torlar">Соцсети</option>
+            <option value="shopping" data-ru="Магазины" data-tm="Dükanlar">Магазины</option>
+            <option value="classifieds" data-ru="Объявления и авто" data-tm="Bildirişler we awto">Объявления и авто</option>
+            <option value="services" data-ru="Онлайн-услуги" data-tm="Onlaýn hyzmatlar">Онлайн-услуги</option>
+            <option value="travel" data-ru="Билеты и поездки" data-tm="Petekler we syýahat">Билеты и поездки</option>
+            <option value="other" data-ru="Другое" data-tm="Başga">Другое</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sMessage" data-ru="Сообщение" data-tm="Habar">Сообщение</label>
+          <textarea class="form-textarea" id="sMessage" name="message" rows="4" maxlength="1000"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sContact" data-ru="Контакт для ответа (необязательно)" data-tm="Jogap üçin aragatnaşyk (hökman däl)">Контакт для ответа (необязательно)</label>
+          <input class="form-input" id="sContact" name="contact" maxlength="120" autocomplete="off">
+        </div>
+        <div class="hp-field" aria-hidden="true">
+          <label>Website <input name="website2" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <button type="submit" class="btn-submit" id="suggestBtn" data-ru="Отправить" data-tm="Iber">Отправить</button>
+        <p class="suggest-status" id="suggestStatus" role="status"></p>
+      </form>
     </div>
   </section>
-  <!-- ===== END POPULAR SITES ===== -->
+
 
   <!-- ===== HOW IT WORKS ===== -->
   <section class="section">
