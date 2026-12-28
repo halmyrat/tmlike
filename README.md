@@ -127,7 +127,7 @@ Your site will be live at: `https://baha-tm.web.app`
 
 ## 🔄 After changing a .js or .css file
 
-Browsers keep these files for up to 4 hours. Replace the date in every `?v=2026-12-28-4` in `index.html`, `product.html`, `advertise.html`, `privacy.html` and the `platform-*.html` pages with a new one, so visitors get the new version immediately.
+Browsers keep these files for up to 4 hours. Replace the date in every `?v=2026-12-28-5` in `index.html`, `product.html`, `advertise.html`, `privacy.html` and the `platform-*.html` pages with a new one, so visitors get the new version immediately.
 
 ---
 
