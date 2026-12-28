@@ -20,6 +20,7 @@
   --border:         #E4DDD4;
   --star:           #E8A020;
   --star-empty:     #D9D1C8;
+  --star-hover:     #F2D49B;
   --success:        #2E7D4F;
   --font-display:   'Fraunces', serif;
   --font-body:      'DM Sans', sans-serif;
@@ -761,12 +762,14 @@ input, textarea { font-family: var(--font-body); }
   transition: color 0.12s;
 }
 .rate-star.on { color: var(--star); }
-.rate-star:disabled { opacity: 0.5; cursor: progress; }
+.rate-stars.saving { opacity: 0.55; }
 @media (hover: hover) {
-  .rate-stars:hover .rate-star:not(:disabled) { color: var(--star); }
-  .rate-stars .rate-star:hover ~ .rate-star { color: var(--star-empty); }
+  /* Paler than a real vote, so pointing at a star never looks like a saved rating */
+  .rate-stars:hover .rate-star:not(.on) { color: var(--star-hover); }
+  .rate-stars .rate-star:hover ~ .rate-star:not(.on) { color: var(--star-empty); }
 }
 .rate-hint { font-size: 12px; color: var(--text-muted); }
+.rate-hint.error { color: var(--primary); }
 
 .btn-more {
   display: block;

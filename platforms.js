@@ -8,24 +8,32 @@ import {
   collection, doc, getDocs, runTransaction, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import {
-  PLATFORMS, PLATFORM_CATEGORIES, escapeHtml, normalizeUrl, rankPlatforms
+  PLATFORMS, PLATFORM_CATEGORIES, averageOf, escapeHtml, normalizeUrl, rankPlatforms
 } from './platform-data.js';
 
 const TOP_SIZE = 10;
 const VOTES_KEY = 'baha_platform_votes';
 const LAST_SUGGESTION_KEY = 'baha_last_suggestion';
 const SUGGESTION_COOLDOWN_MS = 60_000;
+const REORDER_DELAY_MS = 2_000;
 
 let ui = null;            // { t, getLang, showToast } supplied by app.js
 let platforms = PLATFORMS;
 let statsById = {};
 let myVotes = readMyVotes();
 let showAll = false;
-let savingId = null;
+const saving = new Map();   // platform id -> stars being saved
+const failed = new Set();   // platform ids whose last vote did not save
+let reorderTimer = null;
 
 function readMyVotes() {
   try { return JSON.parse(localStorage.getItem(VOTES_KEY)) || {}; }
   catch { return {}; }
+}
+
+function storeMyVotes() {
+  try { localStorage.setItem(VOTES_KEY, JSON.stringify(myVotes)); }
+  catch (e) { console.error('Vote saved, but this browser cannot remember it:', e); }
 }
 
 function votesLabel(count) {
@@ -35,9 +43,26 @@ function votesLabel(count) {
 }
 
 // ---------- Rendering ----------
+function scoreHtml({ count, average }) {
+  return count
+    ? `<strong>${average.toFixed(1)}</strong><span>${votesLabel(count)}</span>`
+    : `<span>${ui.t('Нет оценок', 'Baha ýok')}</span>`;
+}
+
+function rateHint(id) {
+  const { t } = ui;
+  if (saving.has(id)) return t('Сохраняем…', 'Ýazylýar…');
+  if (failed.has(id)) return t('Не сохранилось, нажмите ещё раз', 'Ýazylmady, gaýtadan basyň');
+  return myVotes[id]
+    ? `${t('Ваша оценка', 'Siziň bahaňyz')}: ${myVotes[id]}`
+    : t('Оцените', 'Baha beriň');
+}
+
+const shownStars = id => saving.get(id) || myVotes[id] || 0;
+
 function renderRow(p, position) {
   const { t, getLang } = ui;
-  const mine = myVotes[p.id] || 0;
+  const mine = shownStars(p.id);
   const label = PLATFORM_CATEGORIES[p.category] || PLATFORM_CATEGORIES.other;
   const url = normalizeUrl(p.url);
   const name = escapeHtml(p.name);
@@ -45,8 +70,7 @@ function renderRow(p, position) {
 
   const stars = [1, 2, 3, 4, 5].map(n => `
     <button type="button" class="rate-star${n <= mine ? ' on' : ''}" data-stars="${n}"
-            aria-label="${name}: ${n} ${t('из 5', '/ 5')}" aria-pressed="${n === mine}"
-            ${savingId === p.id ? 'disabled' : ''}>★</button>`).join('');
+            aria-label="${name}: ${n} ${t('из 5', '/ 5')}" aria-pressed="${n === mine}">★</button>`).join('');
 
   return `
     <li class="platform-row" data-platform="${escapeHtml(p.id)}">
@@ -58,16 +82,10 @@ function renderRow(p, position) {
           <span class="platform-cat">${label[getLang()]}</span>
         </span>
       </a>
-      <div class="platform-score">
-        ${p.count
-          ? `<strong>${p.average.toFixed(1)}</strong><span>${votesLabel(p.count)}</span>`
-          : `<span>${t('Нет оценок', 'Baha ýok')}</span>`}
-      </div>
+      <div class="platform-score">${scoreHtml(p)}</div>
       <div class="platform-rate">
-        <div class="rate-stars" role="group" aria-label="${t('Ваша оценка', 'Siziň bahaňyz')}: ${name}">${stars}</div>
-        <span class="rate-hint">${mine
-          ? t('Ваша оценка', 'Siziň bahaňyz') + ': ' + mine
-          : t('Оцените', 'Baha beriň')}</span>
+        <div class="rate-stars${saving.has(p.id) ? ' saving' : ''}" role="group" aria-label="${t('Ваша оценка', 'Siziň bahaňyz')}: ${name}">${stars}</div>
+        <span class="rate-hint${failed.has(p.id) ? ' error' : ''}">${rateHint(p.id)}</span>
       </div>
     </li>`;
 }
@@ -86,6 +104,46 @@ export function renderPlatforms() {
     : ui.t(`Все платформы (${ranked.length})`, `Ähli platformalar (${ranked.length})`);
 }
 
+const rowOf = id => document.querySelector(`[data-platform="${CSS.escape(id)}"]`);
+
+// Updates one row in place. Rebuilding the list here could swallow a click
+// the visitor is making at that moment.
+function updateRow(id) {
+  const row = rowOf(id);
+  if (!row) return;
+  const mine = shownStars(id);
+  row.querySelectorAll('.rate-star').forEach(star => {
+    const n = Number(star.dataset.stars);
+    star.classList.toggle('on', n <= mine);
+    star.setAttribute('aria-pressed', String(n === mine));
+  });
+  row.querySelector('.rate-stars').classList.toggle('saving', saving.has(id));
+  const hint = row.querySelector('.rate-hint');
+  hint.textContent = rateHint(id);
+  hint.classList.toggle('error', failed.has(id));
+  const stats = statsById[id];
+  row.querySelector('.platform-score').innerHTML =
+    scoreHtml({ count: stats?.count || 0, average: averageOf(stats) });
+}
+
+// The new order waits until all votes are saved and the visitor pauses, so
+// rows never move away from under the pointer.
+function scheduleReorder() {
+  clearTimeout(reorderTimer);
+  reorderTimer = setTimeout(() => {
+    reorderTimer = null;
+    if (saving.size) return;   // the last save schedules it again
+    const focused = document.activeElement?.closest?.('.rate-star');
+    const id = focused?.closest('[data-platform]').dataset.platform;
+    renderPlatforms();
+    if (id) rowOf(id)?.querySelector(`[data-stars="${focused.dataset.stars}"]`)?.focus({ preventScroll: true });
+  }, REORDER_DELAY_MS);
+}
+
+function postponeReorder() {
+  if (reorderTimer) scheduleReorder();
+}
+
 // ---------- Data ----------
 async function loadPlatforms() {
   renderPlatforms();
@@ -94,7 +152,8 @@ async function loadPlatforms() {
     getDocs(collection(db, 'platforms')),
   ]);
   if (stats.status === 'fulfilled') {
-    statsById = Object.fromEntries(stats.value.docs.map(d => [d.id, d.data()]));
+    // Totals from votes made while this was loading are newer, so they win
+    statsById = { ...Object.fromEntries(stats.value.docs.map(d => [d.id, d.data()])), ...statsById };
   } else {
     console.error('Platform ratings failed to load:', stats.reason);
     ui.showToast(ui.t('Не удалось загрузить оценки', 'Bahalar ýüklenmedi'), 'error');
@@ -129,24 +188,36 @@ async function saveVote(platformId, stars) {
   });
 }
 
-async function handleRate(platformId, stars) {
-  if (savingId) return;
-  savingId = platformId;
-  renderPlatforms();
+function handleRate(platformId, stars) {
+  const alreadySaving = saving.has(platformId);
+  saving.set(platformId, stars);
+  failed.delete(platformId);
+  updateRow(platformId);
+  if (!alreadySaving) saveLatest(platformId);
+}
+
+// Different platforms save side by side. If the visitor changes their mind
+// while a platform is saving, the newest choice is saved next.
+async function saveLatest(platformId) {
+  let saved = null;
   try {
-    const next = await saveVote(platformId, stars);
-    statsById = { ...statsById, [platformId]: next };
-    myVotes = { ...myVotes, [platformId]: stars };
-    localStorage.setItem(VOTES_KEY, JSON.stringify(myVotes));
+    while (saving.get(platformId) !== saved) {
+      const stars = saving.get(platformId);
+      const totals = await saveVote(platformId, stars);
+      saved = stars;
+      statsById = { ...statsById, [platformId]: totals };
+      myVotes = { ...myVotes, [platformId]: stars };
+      storeMyVotes();
+    }
     ui.showToast(ui.t('Спасибо, оценка сохранена', 'Sag boluň, bahaňyz ýazyldy'), 'success');
   } catch (e) {
     console.error('Vote failed:', e);
+    failed.add(platformId);
     ui.showToast(ui.t('Оценка не сохранилась. Попробуйте ещё раз.', 'Baha ýazylmady. Gaýtadan synanyşyň.'), 'error');
   } finally {
-    savingId = null;
-    renderPlatforms();
-    document.querySelector(`[data-platform="${CSS.escape(platformId)}"] [data-stars="${stars}"]`)
-      ?.focus({ preventScroll: true });
+    saving.delete(platformId);
+    updateRow(platformId);
+    scheduleReorder();
   }
 }
 
@@ -245,6 +316,7 @@ export function initPlatforms(helpers) {
     const star = e.target.closest('.rate-star');
     if (star) handleRate(star.closest('[data-platform]').dataset.platform, Number(star.dataset.stars));
   });
+  ['pointerdown', 'pointermove', 'keydown'].forEach(type => list.addEventListener(type, postponeReorder));
   document.getElementById('platformsMore').addEventListener('click', () => {
     showAll = !showAll;
     renderPlatforms();
