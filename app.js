@@ -61,6 +61,13 @@ function renderStars(rating, size = 'normal') {
 // ============================================================
 //  PRODUCTS — HOMEPAGE
 // ============================================================
+function gridMessage(text) {
+  return `<p class="grid-message">${text}</p>`;
+}
+
+const noProductsMessage = () => gridMessage(t('Товаров пока нет.', 'Entek haryt ýok.'));
+const loadErrorMessage  = () => gridMessage(t('Не удалось загрузить товары. Обновите страницу.', 'Harytlar ýüklenmedi. Sahypany täzeläň.'));
+
 async function loadTopProducts() {
   const grid = document.getElementById('productsGrid');
   if (!grid) return;
@@ -74,8 +81,7 @@ async function loadTopProducts() {
     const snap = await getDocs(q);
 
     if (snap.empty) {
-      // Show demo products if DB is empty
-      grid.innerHTML = getDemoProducts().map(renderProductCard).join('');
+      grid.innerHTML = noProductsMessage();
       return;
     }
 
@@ -85,8 +91,8 @@ async function loadTopProducts() {
       grid.innerHTML += renderProductCard(p);
     });
   } catch (e) {
-    console.warn('Firebase not configured yet — showing demo products.');
-    grid.innerHTML = getDemoProducts().map(renderProductCard).join('');
+    console.error('Products failed to load:', e);
+    grid.innerHTML = loadErrorMessage();
   }
 }
 
@@ -145,14 +151,13 @@ async function searchProducts(queryText) {
     });
 
     if (results.length === 0) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text-muted);font-size:15px">
-        ${t('Ничего не найдено', 'Hiç zat tapylmady')} 😕
-      </div>`;
+      grid.innerHTML = gridMessage(t('Ничего не найдено', 'Hiç zat tapylmady'));
       return;
     }
     grid.innerHTML = results.map(renderProductCard).join('');
   } catch (e) {
-    console.warn('Search failed:', e);
+    console.error('Search failed:', e);
+    grid.innerHTML = loadErrorMessage();
   }
 }
 
@@ -162,23 +167,28 @@ async function searchProducts(queryText) {
 async function loadProduct() {
   const params    = new URLSearchParams(location.search);
   const productId = params.get('id');
-  if (!productId) return;
+  if (!productId) { renderProductMissing(); return; }
 
   try {
-    // Try Firebase first
     const docSnap = await getDoc(doc(db, 'products', productId));
     if (docSnap.exists()) {
       renderProduct({ id: docSnap.id, ...docSnap.data() });
     } else {
-      // Fallback to demo data
-      const demo = getDemoProducts().find(p => p.id === productId);
-      if (demo) renderProduct(demo);
+      renderProductMissing();
     }
   } catch (e) {
-    // Firebase not configured — use demo
-    const demo = getDemoProducts().find(p => p.id === productId);
-    if (demo) renderProduct(demo);
+    console.error('Product failed to load:', e);
+    document.getElementById('productDetail').innerHTML = loadErrorMessage();
+    document.querySelector('.reviews-section').hidden = true;
   }
+}
+
+function renderProductMissing() {
+  document.getElementById('productDetail').innerHTML = gridMessage(`
+    ${t('Такого товара нет.', 'Beýle haryt ýok.')}
+    <a href="index.html">${t('На главную', 'Baş sahypa')}</a>`);
+  document.getElementById('breadcrumb').hidden = true;
+  document.querySelector('.reviews-section').hidden = true;
 }
 
 function renderProduct(p) {
@@ -437,22 +447,6 @@ function showToast(msg, type = 'success') {
 }
 
 // ============================================================
-//  DEMO PRODUCTS (shown before Firebase is configured)
-// ============================================================
-function getDemoProducts() {
-  return [
-    { id: 'demo-1', name_ru: 'Toyota Camry',          name_tm: 'Toyota Camry',                brand: 'Toyota',    category: 'cars',       emoji: '🚗', avgRating: 4.7, reviewCount: 124 },
-    { id: 'demo-2', name_ru: 'Samsung Galaxy S24',    name_tm: 'Samsung Galaxy S24',          brand: 'Samsung',   category: 'phones',     emoji: '📱', avgRating: 4.5, reviewCount: 89 },
-    { id: 'demo-3', name_ru: 'Оливковое масло Borges',name_tm: 'Borges zeýtun ýagy',          brand: 'Borges',    category: 'food',       emoji: '🫒', avgRating: 4.8, reviewCount: 56 },
-    { id: 'demo-4', name_ru: 'Мука Беларусь',         name_tm: 'Belarus uny',                 brand: 'Беларусь',  category: 'food',       emoji: '🌾', avgRating: 4.3, reviewCount: 43 },
-    { id: 'demo-5', name_ru: 'LG Холодильник',        name_tm: 'LG sowadyjy',                 brand: 'LG',        category: 'appliances', emoji: '🏠', avgRating: 4.4, reviewCount: 67 },
-    { id: 'demo-6', name_ru: 'iPhone 15',             name_tm: 'iPhone 15',                   brand: 'Apple',     category: 'phones',     emoji: '📱', avgRating: 4.9, reviewCount: 201 },
-    { id: 'demo-7', name_ru: 'TMCELL (интернет)',     name_tm: 'TMCELL (internet)',            brand: 'TMCELL',    category: 'internet',   emoji: '📡', avgRating: 3.2, reviewCount: 318 },
-    { id: 'demo-8', name_ru: 'Нурмахан Аптека',      name_tm: 'Nurmahan dermanhana',         brand: 'Нурмахан',  category: 'medicine',   emoji: '💊', avgRating: 4.1, reviewCount: 29 },
-  ];
-}
-
-// ============================================================
 //  CATEGORY PAGE FILTER
 // ============================================================
 async function filterByCategory(category) {
@@ -460,24 +454,17 @@ async function filterByCategory(category) {
   if (!grid) return;
   grid.innerHTML = '<div class="product-card skeleton"></div>'.repeat(4);
   try {
-    const q = query(
-      collection(db, 'products'),
-      where('category', '==', category),
-      orderBy('avgRating', 'desc')
-    );
-    const snap = await getDocs(q);
-    if (snap.empty) {
-      grid.innerHTML = getDemoProducts()
-        .filter(p => p.category === category)
-        .map(renderProductCard).join('');
-      return;
-    }
-    grid.innerHTML = '';
-    snap.forEach(d => { grid.innerHTML += renderProductCard({ id: d.id, ...d.data() }); });
+    // Sorted here, not in the query, so Firestore needs no extra index
+    const snap = await getDocs(query(collection(db, 'products'), where('category', '==', category)));
+    const products = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.avgRating || 0) - (a.avgRating || 0));
+    grid.innerHTML = products.length
+      ? products.map(renderProductCard).join('')
+      : gridMessage(t('В этой категории товаров пока нет.', 'Bu kategoriýada entek haryt ýok.'));
   } catch (e) {
-    grid.innerHTML = getDemoProducts()
-      .filter(p => p.category === category)
-      .map(renderProductCard).join('');
+    console.error('Category failed to load:', e);
+    grid.innerHTML = loadErrorMessage();
   }
 }
 

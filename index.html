@@ -79,7 +79,17 @@
   <!-- Google AdSense verification — replace YOUR_CLIENT_ID -->
   <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-YOUR_CLIENT_ID" crossorigin="anonymous"></script> -->
 
-  <link rel="stylesheet" href="style.css">
+  <!-- File versions: change every v= in the HTML files when a .js or .css file changes,
+       so browsers load the new file instead of a saved copy -->
+  <script type="importmap">
+  { "imports": {
+    "./anon.js": "./anon.js?v=2026-12-28",
+    "./firebase-config.js": "./firebase-config.js?v=2026-12-28",
+    "./platform-data.js": "./platform-data.js?v=2026-12-28",
+    "./platforms.js": "./platforms.js?v=2026-12-28"
+  } }
+  </script>
+  <link rel="stylesheet" href="style.css?v=2026-12-28">
 </head>
 <body>
 
@@ -345,6 +355,6 @@
   </footer>
 
   <!-- Firebase + App -->
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2026-12-28"></script>
 </body>
 </html>
