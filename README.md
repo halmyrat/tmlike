@@ -10,7 +10,11 @@ baha/
 ├── index.html          ← Homepage (search, categories, top products)
 ├── product.html        ← Product detail page (reviews, rating, write review)
 ├── style.css           ← Global styles
-├── app.js              ← Firebase logic (auth, products, reviews)
+├── app.js              ← Language, products, reviews
+├── platforms.js        ← Platform ratings, Top 10, suggestion form
+├── platform-data.js    ← Built-in platform list and ranking formula
+├── anon.js             ← Silent visitor id (no registration)
+├── firestore.rules     ← Database access rules (YOU MUST PUBLISH THESE)
 ├── firebase-config.js  ← Firebase config (YOU MUST FILL THIS IN)
 └── README.md           ← This file
 ```
@@ -46,12 +50,18 @@ const firebaseConfig = {
 1. In Firebase console → **Build → Firestore Database**
 2. Click **Create database** → Start in **production mode**
 3. Choose a region close to Turkmenistan: `europe-west1` (closest)
-4. Paste the security rules from `firebase-config.js` (bottom of file)
+4. Open the **Rules** tab, paste all of `firestore.rules`, click **Publish**
 
-### Step 5 — Enable Google Auth
+### Step 5 — Enable sign-in methods
 1. **Build → Authentication → Sign-in method**
-2. Enable **Google** provider
-3. Set your support email
+2. Enable **Anonymous** (ratings and suggestions fail without it; visitors never see a login)
+3. Enable **Google** (used only by you, on `admin.html`)
+4. **Settings → Authorized domains** → add `tmlike.online`
+
+### Step 5b — Make yourself admin
+1. Open `admin.html` and sign in with Google. It shows your id: `admins/<id>`
+2. In Firestore create collection `admins` with a document whose ID is that id (no fields needed)
+3. Reload `admin.html`
 
 ### Step 6 — Enable Storage (for product images later)
 1. **Build → Storage** → Get started

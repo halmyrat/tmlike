@@ -10,10 +10,10 @@
 //  4. Copy the firebaseConfig object below and paste your values
 //  5. In Firebase console, enable:
 //       - Firestore Database (production mode)
-//       - Authentication → Google sign-in provider
+//       - Authentication → Anonymous (visitors) and Google (admin)
 //       - Storage
 //       - Hosting (optional, for deployment)
-//  6. Set Firestore security rules (see bottom of this file)
+//  6. Publish the security rules from firestore.rules
 // ============================================================
 
 import { initializeApp }       from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
@@ -42,64 +42,16 @@ const googleProvider = new GoogleAuthProvider();
 export { app, db, auth, storage, googleProvider };
 
 // ============================================================
-//  FIRESTORE DATABASE STRUCTURE
+//  FIRESTORE COLLECTIONS  (access rules: see firestore.rules)
 // ============================================================
-//
-//  Collection: products
-//  Document fields:
-//    name_ru      : string   "Оливковое масло Extra Virgin"
-//    name_tm      : string   "Zeýtun ýagy Extra Virgin"
-//    brand        : string   "Borges"
-//    category     : string   "food"  (cars|phones|food|appliances|cosmetics|medicine|clothing|internet)
-//    emoji        : string   "🫒"
-//    avgRating    : number   4.2
-//    reviewCount  : number   38
-//    createdAt    : timestamp
-//
-//  Collection: reviews
-//  Document fields:
-//    productId    : string   (ref to products doc id)
-//    userId       : string   (Firebase Auth uid)
-//    userName     : string   "Aýnur G."
-//    stars        : number   5
-//    text         : string   "Сочный вкус, рекомендую!"
-//    lang         : string   "ru" or "tm"
-//    createdAt    : timestamp
-//
-//  Collection: users
-//  Document fields:
-//    displayName  : string
-//    email        : string
-//    reviewCount  : number
-//    joinedAt     : timestamp
-//
-// ============================================================
-//  FIRESTORE SECURITY RULES  (paste in Firebase Console)
-// ============================================================
-//
-//  rules_version = '2';
-//  service cloud.firestore {
-//    match /databases/{database}/documents {
-//
-//      match /products/{productId} {
-//        allow read: if true;
-//        allow write: if request.auth != null;
-//      }
-//
-//      match /reviews/{reviewId} {
-//        allow read: if true;
-//        allow create: if request.auth != null
-//                      && request.resource.data.userId == request.auth.uid
-//                      && request.resource.data.stars >= 1
-//                      && request.resource.data.stars <= 5;
-//        allow update, delete: if request.auth != null
-//                              && resource.data.userId == request.auth.uid;
-//      }
-//
-//      match /users/{userId} {
-//        allow read: if true;
-//        allow write: if request.auth != null && request.auth.uid == userId;
-//      }
-//    }
-//  }
+//  platforms         added platforms: name, url, category
+//  platformStats     {platformId}: sum, count
+//  platformVotes     {platformId}_{uid}: platformId, uid, stars, updatedAt
+//  suggestions       type, name, url, category, message, contact, lang, status, uid, createdAt
+//  suggestionLimits  {uid}: lastAt, lastId
+//  products          name_ru, name_tm, brand, category, emoji, ratingSum, reviewCount, avgRating, createdAt
+//  reviews           {productId}_{uid}: productId, userId, userName, stars, text, lang, createdAt
+//  categories        name_ru, name_tm, slug, emoji
+//  adRequests        sent from advertise.html
+//  admins            {uid}: empty document, created by hand in the console
 // ============================================================

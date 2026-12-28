@@ -42,9 +42,6 @@
       <a href="index.html" class="logo">BAHA<span class="logo-dot">.</span></a>
       <nav class="nav">
         <button class="lang-switcher" id="langToggle">TM</button>
-        <div id="userArea" style="display:none"></div>
-        <a href="#" class="btn-login" id="loginBtn"
-           data-ru="Войти" data-tm="Giriş">Войти</a>
       </nav>
     </div>
   </header>
@@ -121,6 +118,11 @@
             <input type="radio" id="star1" name="stars" value="1">
             <label for="star1" title="1">★</label>
           </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reviewName"
+                 data-ru="Ваше имя (необязательно)" data-tm="Adyňyz (hökman däl)">Ваше имя (необязательно)</label>
+          <input id="reviewName" class="form-input" maxlength="40" autocomplete="nickname">
         </div>
         <div class="form-group">
           <label class="form-label" for="reviewText"

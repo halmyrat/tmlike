@@ -1,0 +1,185 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function docPath(col, id) {
+      return /databases/$(database)/documents/$(col)/$(id);
+    }
+    function signedIn() { return request.auth != null; }
+
+    // Admins are listed by hand in the Firebase console: collection "admins",
+    // document id = the admin's Firebase uid. No client can write there.
+    function isAdmin() {
+      return signedIn() && exists(docPath('admins', request.auth.uid));
+    }
+    function validStars(s) { return s is int && s >= 1 && s <= 5; }
+    function text(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+
+    // ---------- PLATFORM RATINGS ----------
+    function isKnownPlatform(id) {
+      return id in ['belet-tm', 'ulgamda-com-tm', 'fasonlar-com-tm', 'aydym-com',
+                    'turkmenportal-com', 'tmcars-info', 'horjuntv-com-tm',
+                    'orient-tm', 'turkmenistanairlines-tm', 'sanly-tm']
+        || exists(docPath('platforms', id));
+    }
+
+    match /platforms/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // One vote per visitor per platform. A vote and the platform's totals can
+    // only change together, and the totals must move by exactly that vote.
+    match /platformVotes/{voteId} {
+      function validVote() {
+        let d = request.resource.data;
+        return signedIn()
+          && d.keys().hasOnly(['platformId', 'uid', 'stars', 'updatedAt'])
+          && d.uid == request.auth.uid
+          && voteId == d.platformId + '_' + request.auth.uid
+          && validStars(d.stars)
+          && d.updatedAt == request.time;
+      }
+      function totalsMoved(sumDelta, countDelta) {
+        let p = docPath('platformStats', request.resource.data.platformId);
+        let oldSum = exists(p) ? get(p).data.sum : 0;
+        let oldCount = exists(p) ? get(p).data.count : 0;
+        return getAfter(p).data.sum == oldSum + sumDelta
+          && getAfter(p).data.count == oldCount + countDelta;
+      }
+      allow get: if signedIn()
+        && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if validVote() && totalsMoved(request.resource.data.stars, 1);
+      allow update: if validVote()
+        && totalsMoved(request.resource.data.stars - resource.data.stars, 0);
+    }
+
+    match /platformStats/{id} {
+      function votePath() {
+        return docPath('platformVotes', id + '_' + request.auth.uid);
+      }
+      function matchesVote(oldSum, oldCount) {
+        let before = exists(votePath()) ? get(votePath()).data.stars : 0;
+        let added = exists(votePath()) ? 0 : 1;
+        let after = getAfter(votePath()).data.stars;
+        return request.resource.data.keys().hasOnly(['sum', 'count'])
+          && request.resource.data.sum == oldSum + after - before
+          && request.resource.data.count == oldCount + added;
+      }
+      allow read: if true;
+      allow create: if signedIn() && isKnownPlatform(id) && matchesVote(0, 0);
+      allow update: if signedIn() && isKnownPlatform(id)
+        && matchesVote(resource.data.sum, resource.data.count);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- PRODUCTS AND REVIEWS ----------
+    match /products/{id} {
+      function reviewPath() {
+        return docPath('reviews', id + '_' + request.auth.uid);
+      }
+      function matchesReview() {
+        let d = request.resource.data;
+        let before = exists(reviewPath()) ? get(reviewPath()).data.stars : 0;
+        let added = exists(reviewPath()) ? 0 : 1;
+        let after = getAfter(reviewPath()).data.stars;
+        return d.diff(resource.data).affectedKeys()
+              .hasOnly(['ratingSum', 'reviewCount', 'avgRating'])
+          && d.ratingSum == resource.data.get('ratingSum', 0) + after - before
+          && d.reviewCount == resource.data.get('reviewCount', 0) + added
+          && math.abs(d.avgRating * d.reviewCount - d.ratingSum) <= 0.051 * d.reviewCount;
+      }
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (signedIn() && matchesReview());
+    }
+
+    match /reviews/{reviewId} {
+      function validReview() {
+        let d = request.resource.data;
+        return signedIn()
+          && d.keys().hasOnly(['productId', 'userId', 'userName', 'stars', 'text', 'lang', 'createdAt'])
+          && d.userId == request.auth.uid
+          && reviewId == d.productId + '_' + request.auth.uid
+          && validStars(d.stars)
+          && text(d.userName, 0, 40)
+          && text(d.text, 0, 1000)
+          && d.lang in ['ru', 'tm']
+          && d.createdAt == request.time;
+      }
+      function totalsMoved(sumDelta, countDelta) {
+        let p = docPath('products', request.resource.data.productId);
+        return getAfter(p).data.ratingSum == get(p).data.get('ratingSum', 0) + sumDelta
+          && getAfter(p).data.reviewCount == get(p).data.get('reviewCount', 0) + countDelta;
+      }
+      allow read: if true;
+      allow create: if validReview() && totalsMoved(request.resource.data.stars, 1);
+      allow update: if validReview()
+        && totalsMoved(request.resource.data.stars - resource.data.stars, 0);
+    }
+
+    match /categories/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- SUGGESTIONS ----------
+    // Anyone can send, only admins can read. One per minute per visitor.
+    match /suggestions/{id} {
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['type', 'name', 'url', 'category',
+              'message', 'contact', 'lang', 'status', 'uid', 'createdAt'])
+        && request.resource.data.type in ['platform', 'idea', 'problem']
+        && text(request.resource.data.name, 0, 80)
+        && text(request.resource.data.url, 0, 300)
+        && (request.resource.data.url == '' || request.resource.data.url.matches('https?://.+'))
+        && text(request.resource.data.category, 0, 20)
+        && text(request.resource.data.message, 0, 1000)
+        && text(request.resource.data.contact, 0, 120)
+        && (request.resource.data.type == 'platform'
+              ? request.resource.data.name != '' && request.resource.data.url != ''
+              : request.resource.data.message != '')
+        && request.resource.data.lang in ['ru', 'tm']
+        && request.resource.data.status == 'new'
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && getAfter(docPath('suggestionLimits', request.auth.uid)).data.lastId == id
+        && getAfter(docPath('suggestionLimits', request.auth.uid)).data.lastAt == request.time;
+    }
+    match /suggestionLimits/{uid} {
+      function validLimit() {
+        return signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['lastAt', 'lastId'])
+          && request.resource.data.lastAt == request.time;
+      }
+      allow create: if validLimit();
+      allow update: if validLimit()
+        && request.time > resource.data.lastAt + duration.value(60, 's');
+    }
+
+    // ---------- ADVERTISING REQUESTS (advertise.html) ----------
+    match /adRequests/{id} {
+      allow read, update, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['brand', 'contact', 'email',
+              'phone', 'package', 'products', 'notes', 'status', 'createdAt'])
+        && text(request.resource.data.brand, 1, 200)
+        && text(request.resource.data.contact, 0, 200)
+        && text(request.resource.data.email, 3, 200)
+        && text(request.resource.data.phone, 0, 60)
+        && text(request.resource.data.package, 0, 200)
+        && text(request.resource.data.products, 0, 3000)
+        && text(request.resource.data.notes, 0, 3000)
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+    }
+  }
+}

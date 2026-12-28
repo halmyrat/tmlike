@@ -1,23 +1,23 @@
 // ============================================================
 //  BAHA — app.js
-//  Core logic: Auth, Language, Products, Reviews
+//  Core logic: Language, Products, Reviews
 // ============================================================
 
-import { db, auth, googleProvider } from './firebase-config.js';
+import { db } from './firebase-config.js';
+import { ensureVisitor } from './anon.js';
+import { initPlatforms, renderPlatforms } from './platforms.js';
+import { escapeHtml } from './platform-data.js';
 import {
-  collection, doc, addDoc, getDoc, getDocs,
+  collection, doc, getDoc, getDocs,
   query, where, orderBy, limit,
-  updateDoc, serverTimestamp, runTransaction, increment
+  serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import {
-  signInWithPopup, signOut, onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 // ============================================================
 //  STATE
 // ============================================================
 let currentLang = localStorage.getItem('baha_lang') || 'ru';
-let currentUser  = null;
+let currentReviews = [];
 
 // ============================================================
 //  LANGUAGE SWITCHER
@@ -40,77 +40,6 @@ function applyLang(lang) {
 
 function t(ru, tm) {
   return currentLang === 'tm' ? tm : ru;
-}
-
-// ============================================================
-//  AUTH
-// ============================================================
-onAuthStateChanged(auth, (user) => {
-  currentUser = user;
-  renderAuthUI(user);
-});
-
-function renderAuthUI(user) {
-  const loginBtn  = document.getElementById('loginBtn');
-  const userArea  = document.getElementById('userArea');
-  const loginNote = document.querySelector('.login-required');
-
-  if (!loginBtn && !userArea) return;
-
-  if (user) {
-    const initials = user.displayName
-      ? user.displayName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-      : '?';
-    if (loginBtn) loginBtn.style.display = 'none';
-    if (userArea) {
-      userArea.innerHTML = `
-        <div class="user-info">
-          <div class="user-avatar">${initials}</div>
-          <span style="font-size:14px;font-weight:500">${user.displayName?.split(' ')[0] || ''}</span>
-        </div>
-        <button class="btn-logout" id="logoutBtn">${t('Выйти', 'Çykmak')}</button>
-      `;
-      userArea.style.display = 'flex';
-      userArea.style.gap = '10px';
-      userArea.style.alignItems = 'center';
-      document.getElementById('logoutBtn')?.addEventListener('click', handleLogout);
-    }
-    if (loginNote) loginNote.classList.remove('visible');
-  } else {
-    if (loginBtn) loginBtn.style.display = '';
-    if (userArea) userArea.innerHTML = '';
-    if (loginNote) loginNote.classList.add('visible');
-  }
-}
-
-async function handleLogin() {
-  try {
-    const result = await signInWithPopup(auth, googleProvider);
-    const user   = result.user;
-    // Save/update user doc
-    await updateDoc(doc(db, 'users', user.uid), {
-      displayName: user.displayName,
-      email: user.email,
-    }).catch(() =>
-      addDoc(collection(db, 'users'), {
-        uid: user.uid,
-        displayName: user.displayName,
-        email: user.email,
-        reviewCount: 0,
-        joinedAt: serverTimestamp()
-      })
-    );
-    showToast(t('Вы вошли!', 'Ulgama girdińiz!'), 'success');
-  } catch (e) {
-    if (e.code !== 'auth/popup-closed-by-user') {
-      showToast(t('Ошибка входа', 'Giriş ýalňyşlygy'), 'error');
-    }
-  }
-}
-
-async function handleLogout() {
-  await signOut(auth);
-  showToast(t('Вы вышли', 'Ulgamdan çykdyńyz'), 'success');
 }
 
 // ============================================================
@@ -296,13 +225,10 @@ function renderProduct(p) {
             <div class="count">${p.reviewCount || 0} ${t('отзывов', 'syn')}</div>
           </div>
         </div>
-        <div class="rating-bars">${ratingBars}</div>
+        ${p.ratingBreakdown ? `<div class="rating-bars">${ratingBars}</div>` : ''}
         <button class="btn-write-review" id="writeReviewBtn">
           ✏️ ${t('Написать отзыв', 'Syn ýaz')}
         </button>
-        <div class="login-required ${currentUser ? '' : 'visible'}">
-          ${t('Чтобы оставить отзыв, нужно войти через Google', 'Syn ýazmak üçin Google arkaly giriň')}
-        </div>
       </div>
     </div>
   `;
@@ -342,10 +268,6 @@ function renderProduct(p) {
 
   // Store product id for review form
   document.getElementById('writeReviewBtn')?.addEventListener('click', () => {
-    if (!currentUser) {
-      showToast(t('Сначала войдите в систему', 'Ilki ulgama giriň'), 'error');
-      return;
-    }
     openModal(p.id, name);
   });
 
@@ -363,8 +285,7 @@ async function loadReviews(productId) {
     const q = query(
       collection(db, 'reviews'),
       where('productId', '==', productId),
-      orderBy('createdAt', 'desc'),
-      limit(30)
+      limit(200)
     );
     const snap = await getDocs(q);
 
@@ -378,12 +299,10 @@ async function loadReviews(productId) {
       return;
     }
 
-    container.innerHTML = '';
-    snap.forEach(d => {
-      const r = d.data();
-      container.innerHTML += renderReview(r);
-    });
+    currentReviews = snap.docs.map(d => d.data());
+    renderReviews();
   } catch (e) {
+    console.error('Reviews failed to load:', e);
     container.innerHTML = `
       <div class="empty-reviews">
         <div class="empty-icon">💬</div>
@@ -393,9 +312,24 @@ async function loadReviews(productId) {
   }
 }
 
+function renderReviews() {
+  const container = document.getElementById('reviewsList');
+  if (!container || !currentReviews.length) return;
+  const time = r => r.createdAt?.toMillis?.() || 0;
+  const order = {
+    newest:  (a, b) => time(b) - time(a),
+    highest: (a, b) => b.stars - a.stars || time(b) - time(a),
+    lowest:  (a, b) => a.stars - b.stars || time(b) - time(a),
+  };
+  const sort = document.getElementById('sortSelect')?.value;
+  container.innerHTML = [...currentReviews]
+    .sort(order[sort] || order.newest)
+    .map(renderReview).join('');
+}
+
 function renderReview(r) {
   const initials = r.userName
-    ? r.userName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
+    ? escapeHtml(r.userName.trim().split(/\s+/).map(n => n[0]).join('').slice(0, 2).toUpperCase())
     : '?';
   const date = r.createdAt?.toDate?.()
     ? r.createdAt.toDate().toLocaleDateString(currentLang === 'ru' ? 'ru-RU' : 'tk-TM', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -406,13 +340,13 @@ function renderReview(r) {
         <div class="reviewer-info">
           <div class="reviewer-avatar">${initials}</div>
           <div>
-            <div class="reviewer-name">${r.userName || t('Аноним', 'Näbelli')}</div>
+            <div class="reviewer-name">${escapeHtml(r.userName) || t('Аноним', 'Näbelli')}</div>
             <div class="review-date">${date}</div>
           </div>
         </div>
         ${renderStars(r.stars)}
       </div>
-      ${r.text ? `<p class="review-text">${r.text}</p>` : ''}
+      ${r.text ? `<p class="review-text">${escapeHtml(r.text)}</p>` : ''}
     </div>
   `;
 }
@@ -420,46 +354,46 @@ function renderReview(r) {
 // ============================================================
 //  SUBMIT REVIEW
 // ============================================================
-async function submitReview(productId, productName, stars, text) {
-  if (!currentUser) { showToast(t('Войдите в систему', 'Ulgama giriň'), 'error'); return; }
+async function submitReview(productId, userName, stars, text) {
   if (!stars || stars < 1) { showToast(t('Выберите оценку', 'Baha saýlaň'), 'error'); return; }
 
   const btn = document.getElementById('submitReviewBtn');
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
 
   try {
-    const reviewData = {
-      productId,
-      userId:    currentUser.uid,
-      userName:  currentUser.displayName || t('Пользователь', 'Ulanyjy'),
-      stars:     Number(stars),
-      text:      text.trim(),
-      lang:      currentLang,
-      createdAt: serverTimestamp()
-    };
+    const visitor = await ensureVisitor();
+    const value   = Number(stars);
+    const pRef    = doc(db, 'products', productId);
+    // One review per visitor per product: sending again replaces the old one.
+    const rRef    = doc(db, 'reviews', `${productId}_${visitor.uid}`);
 
-    await addDoc(collection(db, 'reviews'), reviewData);
-
-    // Update product avg rating via transaction
     await runTransaction(db, async (tx) => {
-      const pRef    = doc(db, 'products', productId);
-      const pSnap   = await tx.get(pRef);
-      if (!pSnap.exists()) return;
-      const d       = pSnap.data();
-      const newCount = (d.reviewCount || 0) + 1;
-      const newAvg   = ((d.avgRating || 0) * (d.reviewCount || 0) + Number(stars)) / newCount;
+      const pSnap = await tx.get(pRef);
+      const rSnap = await tx.get(rRef);
+      if (!pSnap.exists()) throw new Error(`Product ${productId} is not in the database`);
+      const d           = pSnap.data();
+      const ratingSum   = (d.ratingSum || 0) + value - (rSnap.exists() ? rSnap.data().stars : 0);
+      const reviewCount = (d.reviewCount || 0) + (rSnap.exists() ? 0 : 1);
+      tx.set(rRef, {
+        productId,
+        userId:    visitor.uid,
+        userName:  userName.trim(),
+        stars:     value,
+        text:      text.trim(),
+        lang:      currentLang,
+        createdAt: serverTimestamp()
+      });
       tx.update(pRef, {
-        avgRating:   Math.round(newAvg * 10) / 10,
-        reviewCount: newCount
+        ratingSum,
+        reviewCount,
+        avgRating: Math.round(ratingSum / reviewCount * 10) / 10
       });
     });
 
     closeModal();
     showToast(t('Отзыв опубликован!', 'Syn çap edildi!'), 'success');
 
-    // Reload reviews
-    const params = new URLSearchParams(location.search);
-    loadReviews(params.get('id'));
+    loadProduct(); // refresh the score and the review list
 
   } catch (e) {
     console.error(e);
@@ -556,10 +490,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('langToggle')?.addEventListener('click', () => {
     applyLang(currentLang === 'ru' ? 'tm' : 'ru');
     loadTopProducts(); // re-render with new language
+    renderPlatforms();
   });
 
-  // Auth
-  document.getElementById('loginBtn')?.addEventListener('click', handleLogin);
+  // Platform ratings, Top 10, suggestion form
+  initPlatforms({ t, getLang: () => currentLang, showToast });
 
   // Homepage
   if (document.getElementById('productsGrid')) {
@@ -587,6 +522,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (document.getElementById('productDetail')) {
     loadProduct();
 
+    document.getElementById('sortSelect')?.addEventListener('change', renderReviews);
+
     // Modal
     document.getElementById('closeModal')?.addEventListener('click', closeModal);
     document.getElementById('reviewModal')?.addEventListener('click', e => {
@@ -597,10 +534,10 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const overlay   = document.getElementById('reviewModal');
       const productId = overlay.dataset.productId;
-      const productName = document.getElementById('modalProductName').textContent;
+      const userName  = document.getElementById('reviewName').value;
       const stars     = document.querySelector('.star-input input:checked')?.value;
       const text      = document.getElementById('reviewText').value;
-      await submitReview(productId, productName, stars, text);
+      await submitReview(productId, userName, stars, text);
     });
   }
 });
