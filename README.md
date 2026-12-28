@@ -124,6 +124,12 @@ Your site will be live at: `https://baha-tm.web.app`
 
 ---
 
+## 🔄 After changing a .js or .css file
+
+Browsers keep these files for up to 4 hours. Replace the date in every `?v=2026-12-28` in `index.html`, `product.html` and `advertise.html` with a new one, so visitors get the new version immediately.
+
+---
+
 ## 💰 Google AdSense Setup
 
 1. Go to https://adsense.google.com
