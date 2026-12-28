@@ -82,6 +82,7 @@ function renderRow(p, position) {
           <span class="platform-cat">${label[getLang()]}</span>
         </span>
       </a>
+      ${p.about ? `<p class="platform-about">${escapeHtml(p.about[getLang()])}</p>` : ''}
       <div class="platform-score">${scoreHtml(p)}</div>
       <div class="platform-rate">
         <div class="rate-stars${saving.has(p.id) ? ' saving' : ''}" role="group" aria-label="${t('Ваша оценка', 'Siziň bahaňyz')}: ${name}">${stars}</div>

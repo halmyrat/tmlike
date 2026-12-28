@@ -6,16 +6,76 @@
 // firestore.rules (isKnownPlatform): when you add one here, add it there too.
 // Platforms approved in the admin panel live in Firestore and need no code change.
 export const PLATFORMS = [
-  { id: 'belet-tm',                name: 'Belet',        url: 'https://belet.tm',                    category: 'media' },
-  { id: 'ulgamda-com-tm',          name: 'Ulgamda',      url: 'https://ulgamda.com.tm',              category: 'social' },
-  { id: 'fasonlar-com-tm',         name: 'Fasonlar',     url: 'https://fasonlar.com.tm',             category: 'shopping' },
-  { id: 'aydym-com',               name: 'Aydym.com',    url: 'https://aydym.com',                   category: 'media' },
-  { id: 'turkmenportal-com',       name: 'Turkmenportal',url: 'https://turkmenportal.com',           category: 'news' },
-  { id: 'tmcars-info',             name: 'TmCars',       url: 'https://tmcars.info',                 category: 'classifieds' },
-  { id: 'horjuntv-com-tm',         name: 'HorjunTV',     url: 'https://horjuntv.com.tm',             category: 'media' },
-  { id: 'orient-tm',               name: 'Orient.tm',    url: 'https://orient.tm',                   category: 'news' },
-  { id: 'turkmenistanairlines-tm', name: 'TM Airlines',  url: 'https://www.turkmenistanairlines.tm', category: 'travel' },
-  { id: 'sanly-tm',                name: 'Sanly.tm',     url: 'https://sanly.tm',                    category: 'services' },
+  {
+    id: 'belet-tm', name: 'Belet', url: 'https://belet.tm', category: 'media',
+    about: {
+      ru: 'Онлайн-кинотеатр с фильмами, сериалами и мультфильмами. Есть отдельные сервисы Belet Video и Belet Music.',
+      tm: 'Filmler, seriallar we multfilmler bar bolan onlaýn kinoteatr. Aýratyn Belet Video we Belet Music hyzmatlary hem bar.',
+    },
+  },
+  {
+    id: 'ulgamda-com-tm', name: 'Ulgamda', url: 'https://ulgamda.com.tm', category: 'media',
+    about: {
+      ru: 'Музыкальный сайт: новые и популярные песни туркменских исполнителей. Можно слушать онлайн и скачивать.',
+      tm: 'Aýdym-saz saýty: türkmen aýdymçylarynyň täze we meşhur aýdymlary. Onlaýn diňläp we ýükläp alyp bolýar.',
+    },
+  },
+  {
+    id: 'fasonlar-com-tm', name: 'Fasonlar', url: 'https://fasonlar.com.tm', category: 'shopping',
+    about: {
+      ru: 'Каталог фасонов женской одежды с фотографиями. Можно искать по ткани и поводу, у части моделей указана цена.',
+      tm: 'Zenan eşikleriniň suratly fasonlar katalogy. Mata we çärä görä gözläp bolýar, käbir fasonlaryň bahasy görkezilen.',
+    },
+  },
+  {
+    id: 'aydym-com', name: 'Aydym.com', url: 'https://aydym.com', category: 'media',
+    about: {
+      ru: 'Музыкальный портал с туркменскими песнями и видео. Есть плейлисты, подборки и мобильное приложение.',
+      tm: 'Türkmen aýdymlarynyň we wideolarynyň portaly. Pleýlistler, ýygyndylar we mobil programma bar.',
+    },
+  },
+  {
+    id: 'turkmenportal-com', name: 'Turkmenportal', url: 'https://turkmenportal.com', category: 'news',
+    about: {
+      ru: 'Новости Туркменистана и Ашхабада, статьи, афиша, объявления и справочник.',
+      tm: 'Türkmenistanyň we Aşgabadyň habarlary, makalalar, afişa, bildirişler we maglumat kitapçasy.',
+    },
+  },
+  {
+    id: 'tmcars-info', name: 'TmCars', url: 'https://tmcars.info', category: 'classifieds',
+    about: {
+      ru: 'Объявления о продаже новых и подержанных автомобилей, запчастей и спецтехники. Есть раздел новостей.',
+      tm: 'Täze we ulanylan awtoulaglaryň, ätiýaçlyk şaýlaryň we ýörite tehnikanyň satuw bildirişleri. Habarlar bölümi hem bar.',
+    },
+  },
+  {
+    id: 'horjuntv-com-tm', name: 'HorjunTV', url: 'https://horjuntv.com.tm', category: 'media',
+    about: {
+      ru: 'Видеосервис с фильмами, мультфильмами, клипами и телепередачами. За пределами Туркменистана может не открываться.',
+      tm: 'Filmler, multfilmler, klipler we telegepleşikler bar bolan wideo hyzmaty. Türkmenistanyň daşynda açylmazlygy mümkin.',
+    },
+  },
+  {
+    id: 'orient-tm', name: 'Orient.tm', url: 'https://orient.tm', category: 'news',
+    about: {
+      ru: 'Информационное агентство: ежедневные новости Туркменистана и Центральной Азии на туркменском, русском и английском.',
+      tm: 'Habarlar agentligi: Türkmenistanyň we Merkezi Aziýanyň gündelik habarlary türkmen, rus we iňlis dillerinde.',
+    },
+  },
+  {
+    id: 'turkmenistanairlines-tm', name: 'TM Airlines', url: 'https://www.turkmenistanairlines.tm', category: 'travel',
+    about: {
+      ru: 'Сайт авиакомпании «Туркменистан»: авиабилеты онлайн, внутренние и международные рейсы, новости для пассажиров.',
+      tm: '«Türkmenistan» awiakompaniýasynyň saýty: onlaýn awiabiletler, içerki we daşarky gatnawlar, ýolagçylar üçin habarlar.',
+    },
+  },
+  {
+    id: 'sanly-tm', name: 'Sanly.tm', url: 'https://sanly.tm', category: 'services',
+    about: {
+      ru: 'Портал с новостями регионов, погодой и почтой. Здесь же ссылки на e.gov.tm, видео- и музыкальные сервисы.',
+      tm: 'Sebit habarlary, howa maglumaty we poçta bar bolan portal. e.gov.tm, wideo we aýdym-saz hyzmatlaryna salgylar hem şu ýerde.',
+    },
+  },
 ];
 
 export const PLATFORM_CATEGORIES = {

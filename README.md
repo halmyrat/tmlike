@@ -126,7 +126,7 @@ Your site will be live at: `https://baha-tm.web.app`
 
 ## 🔄 After changing a .js or .css file
 
-Browsers keep these files for up to 4 hours. Replace the date in every `?v=2026-12-28-2` in `index.html`, `product.html` and `advertise.html` with a new one, so visitors get the new version immediately.
+Browsers keep these files for up to 4 hours. Replace the date in every `?v=2026-12-28-3` in `index.html`, `product.html`, `advertise.html` and `privacy.html` with a new one, so visitors get the new version immediately.
 
 ---
 
@@ -135,7 +135,7 @@ Browsers keep these files for up to 4 hours. Replace the date in every `?v=2026-
 1. Go to https://adsense.google.com
 2. Add your site URL (after deployment)
 3. Get approval (requires some content)
-4. Replace the `<div class="ad-placeholder">` in both HTML files with your AdSense snippet:
+4. After approval, add your AdSense snippet where ads should appear in `index.html` and `product.html`:
 ```html
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXX" crossorigin="anonymous"></script>
 <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXX" data-ad-slot="XXXXXXXXXX" data-ad-format="auto"></ins>

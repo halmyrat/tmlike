@@ -353,18 +353,6 @@ input, textarea { font-family: var(--font-body); }
   100% { background-position: -200% 0; }
 }
 
-/* === Ad Placeholder === */
-.ad-placeholder {
-  border: 2px dashed var(--border);
-  border-radius: var(--radius);
-  padding: 28px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-muted);
-  margin: 32px 0;
-  background: var(--bg-alt);
-}
-
 /* === Footer === */
 .footer {
   background: var(--text);
@@ -374,6 +362,21 @@ input, textarea { font-family: var(--font-body); }
 }
 .footer .logo { color: #FFFDF8; display: inline-block; margin-bottom: 8px; }
 .footer p { font-size: 13px; }
+.footer-links { margin-top: 10px; }
+.footer-links a { color: inherit; text-decoration: underline; }
+.footer-links a:hover { color: #FFFDF8; }
+
+/* === Text pages (privacy) === */
+html[lang="ru"] .text-page[lang="tk"],
+html[lang="tk"] .text-page[lang="ru"] { display: none; }
+.text-page { max-width: 68ch; padding: 40px 0 64px; line-height: 1.65; }
+.text-page h1 { font-family: var(--font-display); font-size: 32px; line-height: 1.2; margin-bottom: 8px; }
+.text-page h2 { font-family: var(--font-display); font-size: 20px; margin: 32px 0 8px; }
+.text-page p, .text-page ul { margin-bottom: 12px; }
+.text-page ul { padding-left: 22px; list-style: disc; }
+.text-page li { margin-bottom: 6px; }
+.text-page a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
+.text-page .updated { font-size: 14px; color: var(--text-muted); }
 
 /* ============================================
    PRODUCT PAGE SPECIFIC
@@ -720,9 +723,13 @@ input, textarea { font-family: var(--font-body); }
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) 110px 210px;
   align-items: center;
-  gap: 16px;
+  gap: 0 16px;
   padding: 14px 20px;
 }
+.platform-rank, .platform-score, .platform-rate { grid-row: 1 / span 2; }
+.platform-link { grid-area: 1 / 2; }
+.platform-score { grid-column: 3; }
+.platform-rate { grid-column: 4; }
 .platform-row + .platform-row { border-top: 1px solid var(--border); }
 
 .platform-rank {
@@ -739,6 +746,7 @@ input, textarea { font-family: var(--font-body); }
 .platform-name { font-weight: 600; overflow-wrap: anywhere; }
 .platform-link:hover .platform-name { color: var(--primary); text-decoration: underline; }
 .platform-cat { font-size: 13px; color: var(--text-muted); }
+.platform-about { grid-area: 2 / 2; margin: 4px 0 0 58px; font-size: 14px; line-height: 1.45; color: var(--text); max-width: 60ch; }
 
 .site-icon {
   width: 44px; height: 44px;
@@ -808,8 +816,10 @@ input, textarea { font-family: var(--font-body); }
     gap: 6px 12px;
     padding: 14px;
   }
+  .platform-rank, .platform-score { grid-row: 1; }
   .platform-score { align-items: flex-end; }
-  .platform-rate { grid-column: 2 / -1; }
+  .platform-about { grid-area: 2 / 2 / auto / -1; margin: 0; }
+  .platform-rate { grid-area: 3 / 2 / auto / -1; }
   .toast { white-space: normal; width: max-content; max-width: calc(100vw - 32px); }
 }
 
