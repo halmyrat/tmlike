@@ -82,7 +82,8 @@ function renderRow(p, position) {
           <span class="platform-cat">${label[getLang()]}</span>
         </span>
       </a>
-      ${p.about ? `<p class="platform-about">${escapeHtml(p.about[getLang()])}</p>` : ''}
+      ${p.about && !onlyId() ? `<p class="platform-about">${escapeHtml(p.about[getLang()])}
+        <a href="platform-${p.id}.html" aria-label="${t('Подробнее', 'Giňişleýin')}: ${name}">${t('Подробнее', 'Giňişleýin (rus dilinde)')}</a></p>` : ''}
       <div class="platform-score">${scoreHtml(p)}</div>
       <div class="platform-rate">
         <div class="rate-stars${saving.has(p.id) ? ' saving' : ''}" role="group" aria-label="${t('Ваша оценка', 'Siziň bahaňyz')}: ${name}">${stars}</div>
@@ -91,11 +92,19 @@ function renderRow(p, position) {
     </li>`;
 }
 
+// A platform's own page (platform-<id>.html) shows only that platform.
+const onlyId = () => document.getElementById('platformsList')?.dataset.only;
+
 export function renderPlatforms() {
   const list = document.getElementById('platformsList');
   if (!list) return;
   const ranked = rankPlatforms(platforms, statsById);
   const visible = showAll ? ranked : ranked.slice(0, TOP_SIZE);
+  if (onlyId()) {
+    const i = ranked.findIndex(p => p.id === onlyId());
+    list.innerHTML = i < 0 ? '' : renderRow(ranked[i], i + 1);
+    return;
+  }
   list.innerHTML = visible.map((p, i) => renderRow(p, i + 1)).join('');
 
   const more = document.getElementById('platformsMore');
@@ -318,15 +327,17 @@ export function initPlatforms(helpers) {
     if (star) handleRate(star.closest('[data-platform]').dataset.platform, Number(star.dataset.stars));
   });
   ['pointerdown', 'pointermove', 'keydown'].forEach(type => list.addEventListener(type, postponeReorder));
-  document.getElementById('platformsMore').addEventListener('click', () => {
+  document.getElementById('platformsMore')?.addEventListener('click', () => {
     showAll = !showAll;
     renderPlatforms();
   });
 
   const form = document.getElementById('suggestForm');
-  form.elements.type.forEach(r => r.addEventListener('change', () => syncSuggestionType(form)));
-  form.addEventListener('submit', handleSuggestion);
-  syncSuggestionType(form);
+  if (form) {
+    form.elements.type.forEach(r => r.addEventListener('change', () => syncSuggestionType(form)));
+    form.addEventListener('submit', handleSuggestion);
+    syncSuggestionType(form);
+  }
 
   loadPlatforms();
 }

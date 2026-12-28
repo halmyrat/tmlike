@@ -376,6 +376,12 @@ html[lang="tk"] .text-page[lang="ru"] { display: none; }
 .text-page ul { padding-left: 22px; list-style: disc; }
 .text-page li { margin-bottom: 6px; }
 .text-page a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
+.platform-about a { color: var(--primary); text-decoration: underline; white-space: nowrap; }
+.platform-page { padding-top: 8px; max-width: 760px; }
+.platform-page .platforms-list { margin: 20px 0 28px; padding-left: 0; }
+.platform-page .platform-link { color: inherit; text-decoration: none; }
+.platform-page > p, .platform-page > ul { max-width: 68ch; }
+.text-page .page-source { margin-top: 32px; font-size: 14px; color: var(--text-muted); }
 .text-page .updated { font-size: 14px; color: var(--text-muted); }
 
 /* ============================================

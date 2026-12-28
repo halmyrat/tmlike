@@ -76,6 +76,13 @@ export const PLATFORMS = [
       tm: 'Sebit habarlary, howa maglumaty we poçta bar bolan portal. e.gov.tm, wideo we aýdym-saz hyzmatlaryna salgylar hem şu ýerde.',
     },
   },
+  {
+    id: 'ynamdar-com', name: 'Ynamdar', url: 'https://ynamdar.com/tm/', category: 'shopping',
+    about: {
+      ru: 'Интернет-магазин продуктов и товаров для дома. Доставка по Ашхабаду, Бюзмеину и Анау.',
+      tm: 'Azyk we öý harytlarynyň onlaýn dükany. Aşgabat, Büzmeýin we Änew boýunça eltip berýär.',
+    },
+  },
 ];
 
 export const PLATFORM_CATEGORIES = {

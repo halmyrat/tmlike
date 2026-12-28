@@ -12,6 +12,7 @@ baha/
 ├── style.css           ← Global styles
 ├── app.js              ← Language, products, reviews
 ├── platforms.js        ← Platform ratings, Top 10, suggestion form
+├── platform-<id>.html  ← One Russian page per built-in platform
 ├── platform-data.js    ← Built-in platform list and ranking formula
 ├── anon.js             ← Silent visitor id (no registration)
 ├── firestore.rules     ← Database access rules (YOU MUST PUBLISH THESE)
@@ -126,7 +127,7 @@ Your site will be live at: `https://baha-tm.web.app`
 
 ## 🔄 After changing a .js or .css file
 
-Browsers keep these files for up to 4 hours. Replace the date in every `?v=2026-12-28-3` in `index.html`, `product.html`, `advertise.html` and `privacy.html` with a new one, so visitors get the new version immediately.
+Browsers keep these files for up to 4 hours. Replace the date in every `?v=2026-12-28-4` in `index.html`, `product.html`, `advertise.html`, `privacy.html` and the `platform-*.html` pages with a new one, so visitors get the new version immediately.
 
 ---
 
