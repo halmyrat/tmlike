@@ -25,6 +25,7 @@ let currentReviews = [];
 function applyLang(lang) {
   currentLang = lang;
   localStorage.setItem('baha_lang', lang);
+  document.documentElement.lang = lang === 'tm' ? 'tk' : 'ru';
 
   document.querySelectorAll('[data-ru]').forEach(el => {
     el.innerHTML = el.dataset[lang] || el.dataset.ru;
