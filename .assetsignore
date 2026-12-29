@@ -1,0 +1,10 @@
+# Wrangler uploads the whole folder, so publish only the site's own files.
+# A new file type (for example an image) has to be allowed here.
+*
+!*.html
+!*.css
+!*.js
+!*.svg
+!ads.txt
+!robots.txt
+!sitemap.xml
